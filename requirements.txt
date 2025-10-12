@@ -1,0 +1,5 @@
+fastapi
+uvicorn
+pyppeteer
+python-dotenv
+requests
