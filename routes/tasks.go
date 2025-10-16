@@ -13,7 +13,7 @@ import (
 
 type CreateTaskData struct {
 	Action                        string                               `json:"action"`
-	Url                           string                               `json:"url"`
+	Urls                          []string                             `json:"urls"`
 	FileName                      string                               `json:"fileName"`
 	Description                   string                               `json:"description"`
 	DescriptionOverwriteBehaviour models.DescriptionOverwriteBehaviour `json:"descriptionOverwriteBehaviour"`
@@ -58,50 +58,54 @@ func CreateTask(c *gin.Context) {
 		modelType = models.TaskTypeChart
 	}
 
-	task, err := models.NewTask(
-		user.ID,
-		data.Url,
-		data.FileName,
-		data.Description,
-		data.DescriptionOverwriteBehaviour,
-		"",
-		models.TaskStatusQueued,
-		modelType,
-	)
-	if err != nil {
-		fmt.Println("Error creating task ", err)
-		c.JSON(http.StatusBadRequest, gin.H{"error": "Error creating task"})
-		return
+	var taskIds []uint
+	for _, url := range data.Urls {
+		task, err := models.NewTask(
+			user.ID,
+			url,
+			data.FileName,
+			data.Description,
+			data.DescriptionOverwriteBehaviour,
+			"",
+			models.TaskStatusQueued,
+			modelType,
+		)
+		if err != nil {
+			fmt.Println("Error creating task ", err)
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Error creating task"})
+			return
+		}
+
+		go func() {
+			switch task.Type {
+			case models.TaskTypeMap:
+				fmt.Println("Action message map", task)
+				err := services.StartMap(task.ID, user, services.StartData{
+					Url:                           task.URL,
+					FileName:                      task.FileName,
+					Description:                   task.Description,
+					DescriptionOverwriteBehaviour: task.DescriptionOverwriteBehaviour,
+				})
+				if err != nil {
+					log.Println("Error starting map", err)
+				}
+			case models.TaskTypeChart:
+				fmt.Println("Action message chart", task)
+				err := services.StartChart(task.ID, user, services.StartData{
+					Url:                           task.URL,
+					FileName:                      task.FileName,
+					Description:                   task.Description,
+					DescriptionOverwriteBehaviour: task.DescriptionOverwriteBehaviour,
+				})
+				if err != nil {
+					log.Println("Error starting map", err)
+				}
+			}
+		}()
+		taskIds = append(taskIds, task.ID)
 	}
 
-	go func() {
-		switch task.Type {
-		case models.TaskTypeMap:
-			fmt.Println("Action message map", task)
-			err := services.StartMap(task.ID, user, services.StartData{
-				Url:                           task.URL,
-				FileName:                      task.FileName,
-				Description:                   task.Description,
-				DescriptionOverwriteBehaviour: task.DescriptionOverwriteBehaviour,
-			})
-			if err != nil {
-				log.Println("Error starting map", err)
-			}
-		case models.TaskTypeChart:
-			fmt.Println("Action message chart", task)
-			err := services.StartChart(task.ID, user, services.StartData{
-				Url:                           task.URL,
-				FileName:                      task.FileName,
-				Description:                   task.Description,
-				DescriptionOverwriteBehaviour: task.DescriptionOverwriteBehaviour,
-			})
-			if err != nil {
-				log.Println("Error starting map", err)
-			}
-		}
-	}()
-
-	c.JSON(http.StatusOK, gin.H{"taskId": task.ID})
+	c.JSON(http.StatusOK, gin.H{"taskIds": taskIds})
 }
 
 func GetTask(c *gin.Context) {

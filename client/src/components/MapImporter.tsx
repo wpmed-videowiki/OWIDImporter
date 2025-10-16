@@ -60,7 +60,7 @@ const DESCRIPTION_OVERWRITE_OPTIONS = [
 ]
 
 export interface MapImporterSubmitData {
-  url: string,
+  urls: string[],
   fileName: string,
   description: string,
 }
@@ -160,8 +160,9 @@ export function MapImporter(data: MapImporterProps) {
   const submit = useCallback(async () => {
     setLoading(true);
     try {
+      const urls = url.split("\n").filter(url => url.length > 0)
       const response = await createTask({
-        url,
+        urls,
         fileName,
         description,
         action: data.taskType === TaskTypeEnum.MAP ? "startMap" : "startChart",
@@ -170,8 +171,8 @@ export function MapImporter(data: MapImporterProps) {
       if (response.error) {
         return alert(response.error);
       }
-      if (response.taskId) {
-        setTaskId(response.taskId);
+      if (response.taskIds && response.taskIds.length > 0) {
+        setTaskId(response.taskIds[0].toString());
       }
     } catch (err: any) {
       console.log('Error seding create task', err);
@@ -314,13 +315,20 @@ export function MapImporter(data: MapImporterProps) {
               )}
               <Stack spacing={1}>
                 <Typography>File URL</Typography>
-                <TextField
-                  fullWidth
-                  size="small"
+                <TextareaAutosize
                   value={url}
                   onChange={e => setUrl(e.target.value)}
                   placeholder={url_placeholder}
                   disabled={disabled}
+                  style={{
+                    width: "100%",
+                    backgroundColor: "white",
+                    color: "black",
+                    padding: "8.5px 14px",
+                    border: "1px solid #ccc",
+                    borderRadius: "4px",
+                  }}
+                  minRows={5}
                 />
               </Stack>
               <Stack spacing={1}>

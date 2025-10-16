@@ -56,7 +56,7 @@ export async function logout() {
 
 export interface CreateTaskData {
   action: string,
-  url: string,
+  urls: string[],
   fileName: string,
   description: string,
   descriptionOverwriteBehaviour: DescriptionOverwriteBehaviour
@@ -64,7 +64,7 @@ export interface CreateTaskData {
 
 export interface CreateTaskResponse {
   error?: string,
-  taskId?: string
+  taskIds?: number[]
 }
 
 export async function createTask(data: CreateTaskData) {
