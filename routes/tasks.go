@@ -58,7 +58,7 @@ func CreateTask(c *gin.Context) {
 		modelType = models.TaskTypeChart
 	}
 
-	var taskIds []uint
+	var taskIds []string
 	for _, url := range data.Urls {
 		task, err := models.NewTask(
 			user.ID,

@@ -64,7 +64,7 @@ export interface CreateTaskData {
 
 export interface CreateTaskResponse {
   error?: string,
-  taskIds?: number[]
+  taskIds?: string[]
 }
 
 export async function createTask(data: CreateTaskData) {
